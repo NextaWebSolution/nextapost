@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0 — 2026-12-02
+
+New:
+- **YouTube thumbnails.** Upload a custom thumbnail for a YouTube video or Short, or pick one from the media library. It is checked when you save (JPG or PNG, up to 2 MB) and set right after the upload
+- **More YouTube settings:** playlist, category, video language, the “altered or AI-generated content” label and “Allow embedding”, next to the existing title, visibility, tags, made for kids and notify subscribers
+- Your YouTube playlists are loaded when you connect the channel
+- On the “All channels” tab, a “More settings per channel” line now links straight to each channel’s own settings, so options like the YouTube thumbnail are easy to find
+
+Changed:
+- If YouTube refuses the thumbnail (for example, the channel isn’t verified) or the playlist, the video is still published and the post shows a short note saying what to fix, instead of failing
+- An image used as a thumbnail in a scheduled post can’t be deleted from the media library until the post is out
+
+Upgrade notes:
+- Upload the files over 2.1.x (or use the in-app updater). There is no database change
+- To use playlists, add the `youtube.force-ssl` scope to your Google OAuth consent screen, then reconnect each YouTube channel once in Channels. Thumbnails and the other settings work without reconnecting
+
 ## 2.1.0 — 2026-11-27
 
 New:

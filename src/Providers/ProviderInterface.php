@@ -43,8 +43,10 @@ interface ProviderInterface
 
     /**
      * Extra fields the composer shows for this channel (title, privacy, board, poll…).
-     * Field: ['key','label','type'=>text|textarea|select|checkbox|url|list|number|datetime,'types'=>?string[] content types it applies to,
+     * Field: ['key','label','type'=>text|textarea|select|checkbox|url|list|number|datetime|image,'types'=>?string[] content types it applies to,
      *         'required'=>bool,'max'=>int,'min'=>int,'choices'=>[value=>label],'help'=>string,'default'=>mixed,'dynamic'=>bool]
+     * An image field holds the id of an image in the workspace's media library ('max_bytes'=>int, 'mimes'=>string[] limit it);
+     * at publish time the file arrives in $context['option_media'][key] (media item shape, or absent if it was deleted).
      */
     public function options(array $meta = []): array;
 

@@ -121,6 +121,26 @@ final class PostController extends Controller
         return $this->composer($post, []);
     }
 
+    /** Library images picked in channel options (e.g. YouTube thumbnails), keyed by media id, so the composer can show them. */
+    private function optionMedia(array $targets): array
+    {
+        $ids = [];
+        foreach ($targets as $t) {
+            foreach ((json_decode((string) ($t['options_json'] ?? ''), true) ?: []) as $v) {
+                if (is_string($v) && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $v)) {
+                    $ids[$v] = true;
+                }
+            }
+        }
+        $out = [];
+        foreach ($this->svc()->mediaByUuid((int) $this->ws['id'], array_keys($ids)) as $m) {
+            if ($m['type'] === 'image') {
+                $out[$m['uuid']] = MediaService::toJson($m);
+            }
+        }
+        return $out;
+    }
+
     private function composer(?array $post, array $defaults): Response
     {
         $channels = [];
@@ -160,6 +180,7 @@ final class PostController extends Controller
             'targetOptions' => (object) array_column(array_map(static fn ($t) => [
                 'channel' => $t['channel_uuid'], 'opt' => (json_decode((string) ($t['options_json'] ?? ''), true) ?: []) + ($t['content_type'] ? ['content_type' => $t['content_type']] : []),
             ], array_values(array_filter($targets, static fn ($t) => $t['content_type'] || $t['options_json']))), 'opt', 'channel'),
+            'optionMedia' => (object) $this->optionMedia($targets),
             'targets' => array_map(fn ($t) => ['channel' => $t['channel_uuid'], 'status' => $t['status'], 'statusLabel' => status_label($t['status']), 'url' => safe_url($t['external_url']), 'error' => $t['last_error'],
                 'metrics' => $this->db->one('SELECT likes, comments, shares, views, fetched_at FROM post_metrics WHERE target_id = ?', [$t['id']])], $targets),
         ];

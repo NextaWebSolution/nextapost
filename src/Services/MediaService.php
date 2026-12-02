@@ -196,6 +196,20 @@ final class MediaService
             "SELECT COUNT(*) FROM target_media tm JOIN post_targets t ON t.id = tm.target_id JOIN posts p ON p.id = t.post_id
              WHERE tm.media_id = ? AND t.media_custom = 1 AND p.deleted_at IS NULL AND p.status IN ('draft','in_review','scheduled','publishing')",
             [$mediaId]
+        ) + $this->usedAsOption($mediaId);
+    }
+
+    /** Pending posts that use this image in a channel option, such as a YouTube thumbnail. */
+    private function usedAsOption(int $mediaId): int
+    {
+        $uuid = (string) $this->db->value('SELECT uuid FROM media WHERE id = ?', [$mediaId]);
+        if ($uuid === '') {
+            return 0;
+        }
+        return (int) $this->db->value(
+            "SELECT COUNT(*) FROM post_targets t JOIN posts p ON p.id = t.post_id
+             WHERE t.options_json LIKE ? AND p.deleted_at IS NULL AND p.status IN ('draft','in_review','scheduled','publishing')",
+            ['%"' . $uuid . '"%']
         );
     }
 }

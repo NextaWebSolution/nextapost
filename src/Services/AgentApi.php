@@ -50,7 +50,7 @@ final class AgentApi
             'queue' => ['type' => 'boolean', 'description' => 'Instead of publish_at, give each channel its next free time from its posting schedule.'],
             'labels' => ['type' => 'array', 'items' => self::STR, 'description' => 'Label ids (from list_labels). Replaces the post’s labels.'],
             'recurrence' => ['type' => ['object', 'null'], 'description' => 'Repeat: {freq: daily|weekly|monthly|yearly, interval: 1-30, until: YYYY-MM-DD, count: 2-500}. null removes it.'],
-            'channel_options' => ['type' => 'object', 'description' => 'Per-channel post type and extras: {channel_id: {content_type, ...}}. See get_channel for supported types and option fields.'],
+            'channel_options' => ['type' => 'object', 'description' => 'Per-channel post type and extras: {channel_id: {content_type, ...}}. See get_channel for supported types and option fields. An image field (e.g. the YouTube thumbnail) takes a media id from list_media / upload_media.'],
             'idea_id' => ['type' => 'string', 'description' => 'Link the new post to this idea (create only).'],
         ];
         $id = fn (string $what) => ['type' => 'string', 'description' => $what . ' id.'];

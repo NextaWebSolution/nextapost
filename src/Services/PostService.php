@@ -186,6 +186,19 @@ final class PostService
                 $add($chUuid, __('The extra options for {network} are too long.', ['network' => $channels[$chUuid]['name']]));
                 continue;
             }
+            foreach ($provider->options(json_decode((string) ($channels[$chUuid]['meta_json'] ?? ''), true) ?: []) as $f) {
+                if (($f['type'] ?? '') !== 'image' || !isset($opt[$f['key']]) || $opt[$f['key']] === '' || $opt[$f['key']] === null) {
+                    continue;
+                }
+                $img = is_string($opt[$f['key']]) ? ($this->mediaByUuid((int) $ws['id'], [$opt[$f['key']]])[0] ?? null) : null;
+                if (!$img || $img['type'] !== 'image') {
+                    $add($chUuid, __('{name}: choose an image from your media library for {field}.', ['name' => $channels[$chUuid]['name'], 'field' => mb_strtolower($f['label'])]));
+                } elseif (!empty($f['mimes']) && !in_array($img['mime'], $f['mimes'], true)) {
+                    $add($chUuid, __('{name}: the {field} must be a JPG or PNG image.', ['name' => $channels[$chUuid]['name'], 'field' => mb_strtolower($f['label'])]));
+                } elseif (!empty($f['max_bytes']) && (int) $img['size_bytes'] > (int) $f['max_bytes']) {
+                    $add($chUuid, __('{name}: the {field} must be smaller than {size}.', ['name' => $channels[$chUuid]['name'], 'field' => mb_strtolower($f['label']), 'size' => round((int) $f['max_bytes'] / 1048576, 1) . ' MB']));
+                }
+            }
             $optMedia = array_map([MediaService::class, 'toItem'], $mediaOverrides[$chUuid] ?? $media);
             $chMeta = json_decode((string) ($channels[$chUuid]['meta_json'] ?? ''), true) ?: [];
             foreach ($provider->validateOptions($type, $opt, $overrides[$chUuid] ?? $body, $optMedia, $chMeta, $action !== 'draft') as $msg) {

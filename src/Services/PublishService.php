@@ -59,6 +59,26 @@ final class PublishService
     }
 
     /**
+     * Files picked in image-type option fields (e.g. a YouTube thumbnail), as provider media items keyed by field.
+     * A picked image that was since deleted is simply left out; the provider decides what that means.
+     */
+    private function optionMedia(array $fields, array $options, int $workspaceId): array
+    {
+        $out = [];
+        foreach ($fields as $f) {
+            $uuid = $options[$f['key']] ?? null;
+            if (($f['type'] ?? '') !== 'image' || !is_string($uuid) || $uuid === '') {
+                continue;
+            }
+            $row = $this->db->one("SELECT * FROM media WHERE workspace_id = ? AND uuid = ? AND type = 'image'", [$workspaceId, $uuid]);
+            if ($row) {
+                $out[$f['key']] = MediaService::toItem($row);
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Publishes one target. Permanent failures mark the target failed. Temporary failures put the
      * target back to "queued" and rethrow the ProviderException so the worker can retry the job.
      */
@@ -105,17 +125,21 @@ final class PublishService
                 }
             }
             $text = $t['body_override'] !== null ? (string) $t['body_override'] : (string) $t['post_body'];
+            $options = json_decode((string) ($t['options_json'] ?? ''), true) ?: [];
             $result = $provider->publish($creds, $text, $media, $meta, [
                 'idempotency_key' => 'np-' . $targetId . '-' . $t['attempts'],
                 'content_type' => $t['content_type'] ?? null,
-                'options' => json_decode((string) ($t['options_json'] ?? ''), true) ?: [],
+                'options' => $options,
+                'option_media' => $this->optionMedia($provider->options($meta), $options, (int) $t['workspace_id']),
                 'title' => (string) ($t['post_title'] ?? ''),
             ]);
+            // Notes: the post went out but something optional (a thumbnail, a playlist) didn't. Shown with the post.
+            $notes = trim(implode(' ', array_map('strval', $result->notes)));
             $this->db->update('post_targets', [
                 'status' => 'published', 'external_id' => mb_substr($result->externalId, 0, 190), 'external_url' => safe_url($result->url) !== null ? mb_substr((string) $result->url, 0, 700) : null,
-                'published_at' => now_utc(), 'last_error' => null,
+                'published_at' => now_utc(), 'last_error' => $notes !== '' ? mb_substr($notes, 0, 2000) : null,
             ], 'id = ?', [$targetId]);
-            $this->providerLog((int) $t['ch_id'], (string) $t['network'], 'publish', true, 'Published ' . $result->externalId, $start);
+            $this->providerLog((int) $t['ch_id'], (string) $t['network'], 'publish', true, 'Published ' . $result->externalId . ($notes !== '' ? ' — ' . $notes : ''), $start);
             $this->db->update('channels', ['last_error' => null], 'id = ?', [$t['ch_id']]);
         } catch (ProviderException $e) {
             $this->providerLog((int) $t['ch_id'], (string) $t['network'], 'publish', false, $e->getMessage(), $start);

@@ -19,7 +19,9 @@ document.addEventListener('alpine:init', () => {
     dirty: false,
     uploading: 0,
     errors: {},
-    library: { open: false, items: [], loaded: false, target: null },
+    library: { open: false, items: [], loaded: false, target: null, pickOpt: null },
+    optMedia: Object.assign({}, cfg.post.optionMedia || {}),
+    optUploading: {},
     labels: [...(cfg.post.labels || [])],
     scheduleMode: cfg.post.scheduleMode === 'queue' ? 'queue' : 'custom',
     repeat: (() => {
@@ -142,6 +144,7 @@ document.addEventListener('alpine:init', () => {
       }
     },
     async openLibrary(target = null) {
+      this.library.pickOpt = null;
       this.library.target = target;
       this.library.open = true;
       if (this.library.loaded) return;
@@ -151,8 +154,24 @@ document.addEventListener('alpine:init', () => {
       } catch (e) { np.toast(e.message, 'error'); }
       this.library.loaded = true;
     },
-    hasMedia(id) { return this.listOf(this.library.target).some((m) => m.id === id); },
+    hasMedia(id) {
+      if (this.library.pickOpt) return this.optFor(this.library.pickOpt.tab)[this.library.pickOpt.key] === id;
+      return this.listOf(this.library.target).some((m) => m.id === id);
+    },
+    libraryItems() {
+      const o = this.library.pickOpt;
+      return o ? this.library.items.filter((m) => m.type === 'image' && (!o.mimes || o.mimes.includes(m.mime))) : this.library.items;
+    },
     pick(m) {
+      const o = this.library.pickOpt;
+      if (o) {
+        if (o.maxBytes && m.size > o.maxBytes) { np.toast(np.t('That image is larger than {mb} MB.', { mb: Math.round(o.maxBytes / 1048576) }), 'error'); return; }
+        this.optMedia[m.id] = m;
+        this.optFor(o.tab)[o.key] = m.id;
+        this.library.open = false;
+        this.library.pickOpt = null;
+        return;
+      }
       const list = this.listOf(this.library.target);
       const i = list.findIndex((x) => x.id === m.id);
       i >= 0 ? list.splice(i, 1) : list.push(m);
@@ -243,6 +262,38 @@ document.addEventListener('alpine:init', () => {
         if (o[f.key] === undefined && f.default !== undefined) o[f.key] = f.default;
         return true;
       });
+    },
+    // ---- image options (e.g. a YouTube thumbnail): the value is a media id from the library
+    optImage(id, key) { const v = this.optFor(id)[key]; return v ? this.optMedia[v] || null : null; },
+    async openLibraryFor(id, f) {
+      await this.openLibrary(null);
+      this.library.pickOpt = { tab: id, key: f.key, label: f.label + ' — ' + this.ch(id).name, mimes: f.mimes || null, maxBytes: f.max_bytes || 0 };
+    },
+    async uploadOptImage(id, f, file) {
+      if (!file) return;
+      if (f.mimes && !f.mimes.includes(file.type)) { np.toast(np.t('Use a JPG or PNG image.'), 'error'); return; }
+      if (f.max_bytes && file.size > f.max_bytes) { np.toast(np.t('That image is larger than {mb} MB.', { mb: Math.round(f.max_bytes / 1048576) }), 'error'); return; }
+      const k = id + f.key;
+      this.optUploading[k] = true;
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('_token', np.csrf());
+      try {
+        const d = await np.api(cfg.uploadUrl, { method: 'POST', body: fd });
+        this.optMedia[d.media.id] = d.media;
+        this.optFor(id)[f.key] = d.media.id;
+        this.library.loaded = false;
+      } catch (e) {
+        np.toast(file.name + ': ' + e.message, 'error');
+      } finally {
+        this.optUploading[k] = false;
+      }
+    },
+    /** Short summary of a channel's extra settings, e.g. "YouTube: title, thumbnail, visibility…". */
+    optionsHint(id) {
+      const c = this.ch(id);
+      const names = (c.options || []).filter((f) => f.type !== 'checkbox').slice(0, 3).map((f) => f.label.toLowerCase());
+      return c.name + (names.length ? ': ' + names.join(', ') + '…' : '');
     },
     listFor(id, f) {
       const o = this.optFor(id);

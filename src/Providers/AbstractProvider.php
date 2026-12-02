@@ -97,6 +97,7 @@ abstract class AbstractProvider implements ProviderInterface
                 'checkbox' => !is_bool($v) && !in_array($v, [0, 1, '0', '1'], true),
                 'number' => !is_numeric($v) || (isset($f['min']) && $v < $f['min']) || (isset($f['max']) && $v > $f['max']),
                 'datetime' => !is_string($v) || to_utc($v, 'UTC') === null,
+                'image' => !is_string($v) || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $v),
                 'list' => !is_array($v) || count(array_filter($v, fn ($x) => trim((string) $x) !== '')) < ($f['min'] ?? 0)
                     || count($v) > ($f['max'] ?? 10) || (bool) array_filter($v, fn ($x) => !is_scalar($x) || mb_strlen((string) $x) > ($f['item_max'] ?? 200)),
                 default => false,

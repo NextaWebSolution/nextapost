@@ -8,7 +8,7 @@
 
 Built with plain **PHP 8 + MySQL + Tailwind CSS + Alpine.js**. No Docker, Node.js, Redis or monthly SaaS fees.
 
-[![Version](https://img.shields.io/badge/version-2.1.0-7c3aed?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-7c3aed?style=flat-square)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4?style=flat-square&logo=php&logoColor=white)](#requirements)
 [![MySQL](https://img.shields.io/badge/MySQL-5.7%2B%20%7C%20MariaDB-4479a1?style=flat-square&logo=mysql&logoColor=white)](#requirements)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)](#development)
@@ -171,9 +171,11 @@ Attach a PDF or PPTX and LinkedIn shows it as a swipeable slide carousel. Works 
 | **Threads** | carousel up to 20 | 1 | No | Slide images as a carousel |
 | **Pinterest** | carousel pin 2–5 | 1 (video pin) | No | Images as a carousel pin |
 | **TikTok** | photo post up to 35 | 1 | No | Slide images as a photo post |
-| **YouTube** | — | 1 (video or Short) | No | Export as a video |
+| **YouTube** | custom thumbnail (JPG/PNG, up to 2 MB) | 1 (video or Short) | No | Export as a video |
 | **Google Business Profile** | 1 | — | No | One image per update |
 | **WordPress** | featured image | — | No | Link to the PDF in the post |
+
+**YouTube settings.** Open the YouTube tab in the composer (or click the YouTube chip under the text box) to set the video title, a custom **thumbnail** (upload one or pick it from the media library), visibility, **playlist**, **category**, video language, tags, made for kids, the **altered or AI-generated content** label, whether others can embed it, and whether subscribers are notified. Custom thumbnails need a channel verified at youtube.com/verify. If YouTube refuses the thumbnail or the playlist, the video is still published and the post shows a note saying what to fix.
 
 When a post has a document and also a channel that can't take documents, the composer names that channel and lets you give it its own media with one click. Documents are stored outside the public folder, so only signed-in members of the workspace can download them. Files with scripts, macros, embedded files, passwords or remote templates are refused.
 
@@ -224,7 +226,7 @@ Create a developer app on each network and paste its keys in **System → Integr
 | Threads | developers.facebook.com → app with the *Threads API* use case | Needs Meta App Review to post for accounts other than the app's testers. |
 | TikTok | developers.tiktok.com → app with *Login Kit* + *Content Posting API* (Direct Post) | Until TikTok **audits** the app, posts can only be private (“Only me”). |
 | Pinterest | developers.pinterest.com → app | Trial access posts to a sandbox; request **Standard access** to post live. |
-| YouTube | console.cloud.google.com → OAuth client (Web) + *YouTube Data API v3* | Default quota is about 6 uploads a day; request more in Google Cloud. |
+| YouTube | console.cloud.google.com → OAuth client (Web) + *YouTube Data API v3* | Default quota is about 6 uploads a day; request more in Google Cloud. Add the `youtube.upload`, `youtube.readonly` and `youtube.force-ssl` scopes to the consent screen (the last one is only for adding videos to playlists). |
 | Google Business Profile | Same Google OAuth client + the *Business Profile* APIs | Google must approve your project for the Business Profile API first. |
 | WordPress | No app: in WordPress create an *Application Password* (Users → Profile) | The site must use HTTPS. |
 | Telegram / Discord / Mastodon / Bluesky | No app review: bot token, webhook, access token or app password | |
@@ -288,10 +290,10 @@ Updating by copying the files yourself (File Manager, FTP, git) also works: keep
 GET /api/v1/check?product=nextapost&version=1.1.0&channel=stable&php=8.3.6&site=<hash>&license=<key>
 200 {
   "update_available": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "released_at": "2026-11-18",
   "notes": "What's new…",
-  "download_url": "https://updates.example.com/dl/nextapost-2.1.0.zip",
+  "download_url": "https://updates.example.com/dl/nextapost-2.2.0.zip",
   "sha256": "<hex sha256 of the zip>",
   "signature": "<base64 Ed25519 signature of the sha256 hex string>",
   "min_php": "8.1"
@@ -300,9 +302,9 @@ GET /api/v1/check?product=nextapost&version=1.1.0&channel=stable&php=8.3.6&site=
 
 ```bash
 php tools/keygen.php storage/keys            # once; keep update-signing.key secret
-echo 2.1.0 > VERSION
+echo 2.2.0 > VERSION
 php tools/build-release.php --key=storage/keys/update-signing.key --notes="Bug fixes"
-# → dist/nextapost-2.1.0.zip + dist/nextapost-2.1.0.json (serve both from the update server)
+# → dist/nextapost-2.2.0.zip + dist/nextapost-2.2.0.json (serve both from the update server)
 ```
 
 Schema changes go into `database/migrations/YYYY_MM_DD_NNNNNN_name.sql` (MySQL syntax). They're applied once and tracked in the `migrations` table.
@@ -317,7 +319,7 @@ php bin/console.php migrate
 php bin/console.php create-admin you@example.com 'password' 'Your Name'
 php bin/console.php reset-password you@example.com 'new-password'
 php bin/console.php backup
-php bin/console.php update dist/nextapost-2.1.0.zip
+php bin/console.php update dist/nextapost-2.2.0.zip
 ```
 
 ## Development

@@ -68,7 +68,7 @@ $strip = static function (string $t): string {
               <?php endif; endforeach; ?>
             </span>
           <?php endif; ?>
-          <?php if ($t['error']): ?><p class="w-full text-danger"><?= e($t['error']) ?></p><?php endif; ?>
+          <?php if ($t['error']): ?><p class="w-full <?= $t['status'] === 'published' ? 'text-warn' : 'text-danger' ?>"><?= e($t['error']) ?></p><?php endif; ?>
         </div>
       <?php endforeach; ?>
     </div>
@@ -131,6 +131,14 @@ $strip = static function (string $t): string {
               <label for="body" class="sr-only"><?= e(__('Post text')) ?></label>
               <textarea id="body" x-model="body" x-ref="body" class="input min-h-[180px]" rows="8" :readonly="!editable"
                         placeholder="<?= e(__('What do you want to share? Write once — customise per channel with the tabs above.')) ?>"></textarea>
+              <p class="help mt-2 flex flex-wrap items-center gap-1.5" x-show="selected.some((id) => (ch(id).options || []).length)">
+                <span><?= e(__('More settings per channel:')) ?></span>
+                <template x-for="id in selected.filter((id) => (ch(id).options || []).length)" :key="'more' + id">
+                  <button type="button" class="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-brand-strong hover:bg-subtle dark:text-violet-300" @click="tab = id">
+                    <span x-html="np.avatar(ch(id), 14)"></span><span x-text="optionsHint(id)"></span>
+                  </button>
+                </template>
+              </p>
               <div class="mt-2 flex flex-wrap items-center gap-1.5" x-show="editable && (cfg.signatures.length || cfg.templates.length)">
                 <div class="relative" x-data="{open:false}" x-show="cfg.signatures.length">
                   <button type="button" class="btn btn-ghost btn-sm" @click="open=!open" :aria-expanded="open"><?= icon('pencil', 'size-4') ?> <?= e(__('Signature')) ?></button>
@@ -187,6 +195,23 @@ $strip = static function (string $t): string {
                             <option value="" x-show="!f.required" x-text="f.empty || '—'"></option>
                             <template x-for="[v, l] in Object.entries(f.choices || {})" :key="v"><option :value="v" x-text="l" :selected="optFor(tab)[f.key] === v"></option></template>
                           </select>
+                        </template>
+                        <template x-if="f.type === 'image'">
+                          <div class="flex flex-wrap items-center gap-3" :id="'opt-' + tab + '-' + f.key">
+                            <div class="flex aspect-video w-36 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-subtle">
+                              <img x-show="optImage(tab, f.key)" :src="optImage(tab, f.key)?.thumb" :alt="f.label" class="size-full object-cover">
+                              <span x-show="!optImage(tab, f.key)" class="px-2 text-center text-xs text-muted" x-text="optFor(tab)[f.key] ? np.t('Image chosen') : np.t('Chosen by YouTube')"></span>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5" x-show="editable">
+                              <label class="btn btn-ghost btn-sm cursor-pointer">
+                                <?= icon('upload', 'size-4') ?> <span><?= e(__('Upload')) ?></span>
+                                <input type="file" class="sr-only" accept="image/jpeg,image/png" @change="uploadOptImage(tab, f, $event.target.files[0]); $event.target.value=''">
+                              </label>
+                              <button type="button" class="btn btn-ghost btn-sm" @click="openLibraryFor(tab, f)"><?= icon('image', 'size-4') ?> <?= e(__('From library')) ?></button>
+                              <button type="button" class="btn btn-ghost btn-sm" x-show="optFor(tab)[f.key]" @click="optFor(tab)[f.key] = ''"><?= icon('x', 'size-4') ?> <?= e(__('Remove')) ?></button>
+                            </div>
+                            <span x-show="optUploading[tab + f.key]" class="text-xs text-muted"><?= e(__('Uploading…')) ?></span>
+                          </div>
                         </template>
                         <template x-if="f.type === 'list'">
                           <div class="grid gap-1.5 sm:grid-cols-2" :id="'opt-' + tab + '-' + f.key">
@@ -445,11 +470,11 @@ $strip = static function (string $t): string {
   <div x-cloak x-show="library.open" class="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" @keydown.escape.window="library.open=false">
     <div class="card flex max-h-[85vh] w-full max-w-3xl flex-col rounded-b-none sm:rounded-b-[.875rem]" @click.outside="library.open=false" role="dialog" aria-modal="true" aria-label="<?= e(__('Media library')) ?>">
       <div class="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 class="font-semibold" x-text="library.target ? np.t('Media for ') + ch(library.target).name : np.t('Media library')"><?= e(__('Media library')) ?></h2>
+        <h2 class="font-semibold" x-text="library.pickOpt ? library.pickOpt.label : (library.target ? np.t('Media for ') + ch(library.target).name : np.t('Media library'))"><?= e(__('Media library')) ?></h2>
         <button class="btn btn-ghost btn-icon" @click="library.open=false" aria-label="<?= e(__('Close')) ?>"><?= icon('x', 'size-4') ?></button>
       </div>
       <div class="grid flex-1 grid-cols-3 gap-2 overflow-y-auto p-4 sm:grid-cols-5 scroll-thin">
-        <template x-for="m in library.items" :key="m.id">
+        <template x-for="m in libraryItems()" :key="m.id">
           <button type="button" class="relative aspect-square overflow-hidden rounded-lg border-2" :class="hasMedia(m.id) ? 'border-[var(--np-brand)]' : 'border-transparent'" @click="pick(m)" :aria-pressed="hasMedia(m.id)" :title="m.name">
             <img x-show="m.type!=='video'" :src="m.thumb" alt="" class="size-full object-cover" loading="lazy">
             <span x-show="m.type==='document'" class="absolute inset-x-1 bottom-1 truncate rounded bg-black/60 px-1 text-[10px] text-white" x-text="m.name"></span>
@@ -457,7 +482,7 @@ $strip = static function (string $t): string {
             <span x-show="hasMedia(m.id)" class="absolute right-1 top-1 rounded-full bg-brand p-0.5 text-white"><?= icon('check', 'size-3.5') ?></span>
           </button>
         </template>
-        <p x-show="library.loaded && !library.items.length" class="col-span-full py-10 text-center text-sm text-muted"><?= e(__('Your library is empty. Upload files from the composer.')) ?></p>
+        <p x-show="library.loaded && !libraryItems().length" class="col-span-full py-10 text-center text-sm text-muted" x-text="library.pickOpt ? np.t('No JPG or PNG images in your library yet. Use Upload instead.') : np.t('Your library is empty. Upload files from the composer.')"><?= e(__('Your library is empty. Upload files from the composer.')) ?></p>
         <template x-if="!library.loaded"><template x-for="n in 10"><div class="skeleton aspect-square"></div></template></template>
       </div>
       <div class="flex justify-end border-t border-line px-4 py-3"><button class="btn btn-primary" @click="library.open=false"><?= e(__('Done')) ?></button></div>
