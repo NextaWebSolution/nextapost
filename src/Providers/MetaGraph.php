@@ -46,9 +46,26 @@ final class MetaGraph
             $retry = $resp['status'] >= 500 || $resp['status'] === 0 || in_array($code, [1, 2, 4, 17, 32, 341, 613], true) || !empty($j['error']['is_transient']);
             $auth = in_array($code, [190, 102, 463, 467], true);
             $msg = (string) ($j['error']['error_user_msg'] ?? $j['error']['message'] ?? ('HTTP ' . $resp['status']));
+            if ($auth) {
+                $msg = self::signInLost((int) ($j['error']['error_subcode'] ?? 0)) . ' (' . $msg . ')';
+            }
             throw new ProviderException('Meta: ' . $msg, $retry, $auth);
         }
         return $j;
+    }
+
+    /** Why Meta cancelled a sign-in, in plain words, from the error subcode it sent. */
+    public static function signInLost(int $subcode): string
+    {
+        return match ($subcode) {
+            458 => __('The app was removed from the Facebook account (Settings → Business integrations). Reconnect the channel.'),
+            459, 464 => __('Facebook asked the account to pass a security check. Log in to Facebook, finish the check, then reconnect the channel.'),
+            460 => __('The Facebook password was changed, which signs out every app. Reconnect the channel.'),
+            463 => __('The Facebook sign-in expired. Reconnect the channel.'),
+            467 => __('Facebook signed this account out (for example “Log out of all devices”, or a security change). Reconnect the channel.'),
+            492 => __('The Facebook account that connected this channel no longer has full control of the Page. Reconnect with a Page admin.'),
+            default => __('Facebook cancelled the sign-in for this channel. Reconnect the channel.'),
+        };
     }
 
     /** Exchange code → long-lived user token → list of pages (with page tokens and linked IG accounts). */

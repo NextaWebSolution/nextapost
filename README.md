@@ -8,7 +8,7 @@
 
 Built with plain **PHP 8 + MySQL + Tailwind CSS + Alpine.js**. No Docker, Node.js, Redis or monthly SaaS fees.
 
-[![Version](https://img.shields.io/badge/version-2.2.0-7c3aed?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.2-7c3aed?style=flat-square)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-8.1%2B-777bb4?style=flat-square&logo=php&logoColor=white)](#requirements)
 [![MySQL](https://img.shields.io/badge/MySQL-5.7%2B%20%7C%20MariaDB-4479a1?style=flat-square&logo=mysql&logoColor=white)](#requirements)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white)](#development)
@@ -258,6 +258,7 @@ The “comment LINK and I'll DM you” automation, built in. It is **off by defa
 1. Turn the feature on in **System → General**.
 2. In your Meta app (the same one you use to connect Instagram/Facebook), open **Webhooks** and add the *Callback URL* and *Verify token* shown on the **Comment-to-DM** page. Subscribe to `comments`, `messages`, `messaging_postbacks` (Instagram) and `feed`, `messages`, `messaging_postbacks` (Facebook Page).
 3. Reconnect each Instagram account or Facebook Page in **Channels**, so it grants the messaging permission (`instagram_business_manage_messages`, or `instagram_manage_messages` / `pages_messaging` with Facebook Login). The extra permissions are only requested while the feature is on.
+   On Facebook Pages, NextaPost sends the DM but doesn’t reply publicly under the comment, so your Meta app needs no extra Page permission. To also reply publicly there, add `pages_manage_engagement` to the *Manage everything on your Page* use case of your Meta app, turn on **Also reply publicly under Facebook Page comments** in System → General, and reconnect your Pages.
 4. On the **Comment-to-DM** page, press **Turn on DMs** for each account, then create a flow.
 
 **Meta's rules, which NextaPost follows:** one private reply per comment, within 7 days; up to 750 private replies an hour per account (NextaPost queues above 700, so a viral post never gets dropped); the follow check only works after the person taps a button, which is why the button step comes first. Facebook Pages have no follow check. For an app that only serves accounts you own or manage, Meta's *Standard Access* is enough and no App Review is needed; agencies connecting client accounts need *Advanced Access* (App Review and business verification). Your site must be on HTTPS so Meta can deliver webhooks. Optional `.env` setting: `DM_PRIVATE_REPLIES_PER_HOUR` (default 700).
@@ -290,10 +291,10 @@ Updating by copying the files yourself (File Manager, FTP, git) also works: keep
 GET /api/v1/check?product=nextapost&version=1.1.0&channel=stable&php=8.3.6&site=<hash>&license=<key>
 200 {
   "update_available": true,
-  "version": "2.2.0",
+  "version": "2.2.2",
   "released_at": "2026-11-18",
   "notes": "What's new…",
-  "download_url": "https://updates.example.com/dl/nextapost-2.2.0.zip",
+  "download_url": "https://updates.example.com/dl/nextapost-2.2.2.zip",
   "sha256": "<hex sha256 of the zip>",
   "signature": "<base64 Ed25519 signature of the sha256 hex string>",
   "min_php": "8.1"
@@ -302,9 +303,9 @@ GET /api/v1/check?product=nextapost&version=1.1.0&channel=stable&php=8.3.6&site=
 
 ```bash
 php tools/keygen.php storage/keys            # once; keep update-signing.key secret
-echo 2.2.0 > VERSION
+echo 2.2.2 > VERSION
 php tools/build-release.php --key=storage/keys/update-signing.key --notes="Bug fixes"
-# → dist/nextapost-2.2.0.zip + dist/nextapost-2.2.0.json (serve both from the update server)
+# → dist/nextapost-2.2.2.zip + dist/nextapost-2.2.2.json (serve both from the update server)
 ```
 
 Schema changes go into `database/migrations/YYYY_MM_DD_NNNNNN_name.sql` (MySQL syntax). They're applied once and tracked in the `migrations` table.
@@ -319,7 +320,7 @@ php bin/console.php migrate
 php bin/console.php create-admin you@example.com 'password' 'Your Name'
 php bin/console.php reset-password you@example.com 'new-password'
 php bin/console.php backup
-php bin/console.php update dist/nextapost-2.2.0.zip
+php bin/console.php update dist/nextapost-2.2.2.zip
 ```
 
 ## Development

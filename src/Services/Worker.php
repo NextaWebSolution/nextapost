@@ -30,6 +30,15 @@ final class Worker
         } catch (\Throwable $e) {
             Logger::error('Recurring posts: ' . $e->getMessage());
         }
+        // Once after updating to 2.2.1: bring channel pictures onto this server straight away instead of waiting a day.
+        if (Settings::get('avatars_local_v1') === null) {
+            Settings::set('avatars_local_v1', now_utc());
+            try {
+                (new AvatarService($this->db))->refreshAll();
+            } catch (\Throwable $e) {
+                Logger::error($e, ['during' => 'channel picture refresh']);
+            }
+        }
         try {
             (new FeedService($this->db))->fetchDue(5);
         } catch (\Throwable $e) {
@@ -125,6 +134,11 @@ final class Worker
         (new WebhookService($this->db))->prune();
         (new OAuthService($this->db))->prune();
         (new CommentDmService($this->db))->prune();
+        try {
+            (new AvatarService($this->db))->refreshAll();
+        } catch (\Throwable $e) {
+            Logger::error($e, ['during' => 'channel picture refresh']);
+        }
         Logger::prune();
         $this->db->run('DELETE FROM rate_limits WHERE reset_at < ?', [time()]);
         $this->db->run('DELETE FROM password_resets WHERE expires_at < ?', [now_utc(-86400)]);

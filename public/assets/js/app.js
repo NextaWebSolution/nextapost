@@ -55,11 +55,23 @@
   /** Avatar HTML for a channel object {name, avatar, color, letter}. */
   np.avatar = (c, size = 22) => {
     const img = c.avatar
-      ? '<img src="' + np.esc(c.avatar) + '" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;border-radius:999px;object-fit:cover">'
+      ? '<img src="' + np.esc(c.avatar) + '" alt="" referrerpolicy="no-referrer" data-avatar-initials="' + np.esc((c.name || '?').trim().charAt(0).toUpperCase()) + '" data-avatar-color="' + np.esc(c.color) + '" style="width:100%;height:100%;border-radius:999px;object-fit:cover">'
       : '<span class="net-dot" style="width:100%;height:100%;font-size:' + Math.round(size * 0.42) + 'px;background:' + np.esc(c.color) + '">' + np.esc((c.name || '?').trim().charAt(0).toUpperCase()) + '</span>';
     return '<span title="' + np.esc(c.name) + '" style="position:relative;display:inline-flex;width:' + size + 'px;height:' + size + 'px;border-radius:999px;flex-shrink:0">' + img +
       '<span class="net-dot" style="position:absolute;right:-3px;bottom:-3px;width:' + Math.round(size * 0.55) + 'px;height:' + Math.round(size * 0.55) + 'px;font-size:' + Math.round(size * 0.3) + 'px;background:' + np.esc(c.color) + ';box-shadow:0 0 0 2px var(--np-panel)">' + np.esc(c.letter) + '</span></span>';
   };
+
+  // A channel picture that fails to load (an expired Facebook/Instagram link, say) becomes the channel's initials.
+  document.addEventListener('error', (ev) => {
+    const img = ev.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.avatarInitials) return;
+    const s = document.createElement('span');
+    s.textContent = img.dataset.avatarInitials;
+    s.setAttribute('aria-hidden', 'true');
+    s.style.cssText = 'display:flex;width:100%;height:100%;align-items:center;justify-content:center;border-radius:999px;color:#fff;font-weight:600;font-size:11px;line-height:1';
+    s.style.background = img.dataset.avatarColor || '#7c3aed';
+    img.replaceWith(s);
+  }, true);
 
   document.addEventListener('alpine:init', () => {
     Alpine.store('toast', {

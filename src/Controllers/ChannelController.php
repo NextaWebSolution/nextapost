@@ -11,6 +11,7 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Providers\ProviderException;
 use App\Providers\ProviderFactory;
+use App\Services\AvatarService;
 use App\Services\ScheduleService;
 
 final class ChannelController extends Controller
@@ -152,10 +153,16 @@ final class ChannelController extends Controller
     /** Insert or refresh a connected account. Returns the channel name. */
     public function saveAccount(string $network, array $a): string
     {
-        $existing = $this->db->one('SELECT id FROM channels WHERE workspace_id = ? AND network = ? AND external_id = ?', [$this->ws['id'], $network, $a['external_id']]);
+        $existing = $this->db->one('SELECT id, avatar_url FROM channels WHERE workspace_id = ? AND network = ? AND external_id = ?', [$this->ws['id'], $network, $a['external_id']]);
+        // Keep our own copy of the picture: Facebook, Instagram and Threads links stop working after a few days.
+        $remote = safe_url($a['avatar_url'] ?? null) !== null && mb_strlen((string) $a['avatar_url']) <= 700 ? (string) $a['avatar_url'] : null;
+        $avatar = (new AvatarService($this->db))->store($remote) ?? $remote;
+        if ($existing && $existing['avatar_url'] !== $avatar) {
+            AvatarService::forget($existing['avatar_url']);
+        }
         $data = [
             'name' => mb_substr((string) $a['name'], 0, 190), 'username' => $a['username'] ? mb_substr((string) $a['username'], 0, 190) : null,
-            'avatar_url' => safe_url($a['avatar_url'] ?? null) !== null && mb_strlen((string) $a['avatar_url']) <= 700 ? (string) $a['avatar_url'] : null,
+            'avatar_url' => $avatar !== null ? mb_substr($avatar, 0, 700) : null,
             'credentials_enc' => Crypto::encryptJson((array) $a['credentials']), 'meta_json' => (string) json_encode($a['meta'] ?? []),
             'status' => 'active', 'last_error' => null, 'updated_at' => now_utc(),
         ];
@@ -241,6 +248,7 @@ final class ChannelController extends Controller
                 $pub->refreshPostStatus((int) $pid);
             }
         });
+        AvatarService::forget($ch['avatar_url'] ?? null);
         log_activity((int) $this->ws['id'], 'channel.removed', $ch['name']);
         return $this->back($this->wsUrl('channels'), ['success' => $ch['name'] . ' was removed.']);
     }

@@ -324,7 +324,7 @@ function channel_avatar(array $ch, string $size = 'size-9'): string
     $meta = network_meta((string) $ch['network']);
     $avatar = safe_url($ch['avatar_url'] ?? null);
     $img = $avatar
-        ? '<img src="' . e($avatar) . '" alt="" class="size-full rounded-full object-cover" loading="lazy" referrerpolicy="no-referrer">'
+        ? '<img src="' . e($avatar) . '" alt="" class="size-full rounded-full object-cover" loading="lazy" referrerpolicy="no-referrer" data-avatar-initials="' . e(initials((string) $ch['name'])) . '" data-avatar-color="' . e($meta['color']) . '">'
         : '<span class="flex size-full items-center justify-center rounded-full text-[11px] font-semibold text-white" style="background:' . e($meta['color']) . '">' . e(initials((string) $ch['name'])) . '</span>';
     return '<span class="relative inline-flex shrink-0 ' . e($size) . '" title="' . e($ch['name'] . ' · ' . $meta['name']) . '">' . $img
         . '<span class="absolute -bottom-0.5 -right-0.5 flex size-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white ring-2 ring-[var(--np-panel)]" style="background:' . e($meta['color']) . '">' . e($meta['letter']) . '</span></span>';

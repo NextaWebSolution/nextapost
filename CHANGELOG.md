@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.2.2 — 2026-12-19
+
+Fixed:
+- **“Invalid Scopes: pages_manage_engagement, pages_read_user_content” when connecting Facebook or Instagram with Comment-to-DM turned on.** NextaPost no longer asks for these by default. `pages_read_user_content` was never needed, because the comment text arrives in Meta’s webhook. `pages_manage_engagement` is only needed to reply publicly under Facebook Page comments
+- Comment-to-DM on Facebook Pages now sends the DM only. To also reply publicly under Facebook Page comments, add `pages_manage_engagement` to your Meta app (Use cases → Manage everything on your Page), then turn on **System → General → Also reply publicly under Facebook Page comments** and reconnect your Pages. Instagram public replies and all DMs are unchanged
+
+## 2.2.1 — 2026-12-19
+
+Fixed:
+- **Facebook and Instagram channel pictures disappearing after a few days.** Meta’s picture links expire, so NextaPost now keeps its own copy of each channel picture. Existing channels are repaired automatically the first time the cron job runs after updating (Facebook Pages and Instagram get a fresh picture from Meta). If a picture still can’t load, the channel’s initials show instead of an empty box
+- **Clearer “Reconnect” reasons for Facebook and Instagram.** When Meta cancels a sign-in, the channel now says why: the Facebook password was changed, the account was logged out of all devices, a security check is waiting, the app was removed in Business integrations, or the account is no longer a Page admin. Hover over **Reconnect** to see it
+
+Docs:
+- Comment-to-DM setup now lists the two Facebook Page permissions to add to your Meta app (`pages_manage_engagement`, `pages_read_user_content`), which removes the “Invalid Scopes” warning at sign-in
+
 ## 2.2.0 — 2026-12-02
 
 New:

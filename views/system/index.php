@@ -16,6 +16,7 @@ $tab = isset($tabs[$tab]) ? $tab : 'general';
       <legend class="text-sm font-semibold"><?= e(__('Optional features')) ?></legend>
       <p class="help mt-0"><?= e(__('Turned-off features are hidden everywhere, for everyone.')) ?></p>
       <label class="mt-3 flex items-start gap-3"><input type="checkbox" class="checkbox mt-0.5" name="comment_dm" value="1" <?= $general['comment_dm'] ? 'checked' : '' ?>><span><span class="text-sm font-medium"><?= e(__('Comment-to-DM flows')) ?></span><span class="block text-xs text-muted"><?= e(__('When someone comments a keyword on your Instagram or Facebook post, reply to them and send the link by DM, optionally only after they follow you. Needs your own Meta app with messaging access.')) ?></span></span></label>
+      <label class="mt-3 flex items-start gap-3" style="margin-inline-start:1.75rem"><input type="checkbox" class="checkbox mt-0.5" name="comment_dm_fb_replies" value="1" <?= $general['comment_dm_fb_replies'] ? 'checked' : '' ?>><span><span class="text-sm font-medium"><?= e(__('Also reply publicly under Facebook Page comments')) ?></span><span class="block text-xs text-muted"><?= e(__('Turn on only after adding pages_manage_engagement to your Meta app (Use cases → Manage everything on your Page), then reconnect your Facebook Pages. Otherwise Facebook shows “Invalid Scopes” at sign-in. Instagram replies and all DMs work without it.')) ?></span></span></label>
     </fieldset>
     <div class="flex justify-end"><button class="btn btn-primary"><?= e(__('Save')) ?></button></div>
   </form>

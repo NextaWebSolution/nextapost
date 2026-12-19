@@ -157,6 +157,7 @@ $cfg['defaults'] = $defaults;
               <label class="label" for="dm-public"><?= e(__('Public replies, one per line')) ?></label>
               <textarea id="dm-public" class="input" rows="3" x-model="form.public_replies"></textarea>
               <p class="help"><?= e(__('One is picked at random each time, so replies don’t look copied. Leave empty to only send the DM.')) ?></p>
+              <?php if (!\App\Services\CommentDmService::facebookPublicReplies()): ?><p class="help"><?= e(__('On Facebook Pages these replies are off; only the DM is sent. A super admin can turn them on in System → General.')) ?></p><?php endif; ?>
             </fieldset>
 
             <fieldset class="space-y-3">

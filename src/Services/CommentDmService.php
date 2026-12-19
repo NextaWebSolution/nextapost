@@ -57,15 +57,26 @@ final class CommentDmService
         return abs_url('webhooks/meta');
     }
 
+    /**
+     * Public replies under Facebook Page comments need pages_manage_engagement, which many Meta apps
+     * don't have; asking for it anyway makes Facebook show "Invalid Scopes" at sign-in. So it is only
+     * requested once a super admin turns this on (System → General). DMs work without it.
+     */
+    public static function facebookPublicReplies(): bool
+    {
+        return (bool) Settings::get('comment_dm_fb_replies', false);
+    }
+
     /** Extra permissions requested at sign-in, only while the module is on. */
     public static function extraScopes(string $app): string
     {
         if (!self::enabled()) {
             return '';
         }
+        // The comment text arrives in Meta's webhook, so pages_read_user_content is never needed.
         return $app === 'instagram'
             ? ',instagram_business_manage_messages'
-            : ',instagram_manage_comments,instagram_manage_messages,pages_messaging,pages_manage_metadata,pages_manage_engagement,pages_read_user_content';
+            : ',instagram_manage_comments,instagram_manage_messages,pages_messaging,pages_manage_metadata' . (self::facebookPublicReplies() ? ',pages_manage_engagement' : '');
     }
 
     private static function perHour(): int
@@ -634,7 +645,7 @@ final class CommentDmService
 
     private function publicReply(array $channel, array $creds, string $commentId, string $text): void
     {
-        if ($text === '') {
+        if ($text === '' || ($channel['network'] === 'facebook' && !self::facebookPublicReplies())) {
             return;
         }
         $edge = $channel['network'] === 'facebook' ? 'comments' : 'replies';
